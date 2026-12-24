@@ -1,0 +1,7 @@
+---
+
+- name: balancer
+  src: https://github.com/sfagboho/ansible-role-haproxy.git
+
+- name: phpinfo
+  src: https://github.com/shaneholloman/ansible-role-php.git 

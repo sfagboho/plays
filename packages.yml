@@ -1,0 +1,27 @@
+---
+- name: Package Installation & Updates
+  hosts: database, webservers
+  become: true
+  tasks:
+    - name: Install the requre packages
+      ansible.builtin.dnf:
+        name:
+          - php
+          - mariadb
+        state: present
+
+- name: Package Installation & Updates on database
+  hosts: database
+  become: true
+  tasks:
+    - name: Install the Development Tools
+      ansible.builtin.dnf:
+        name: '@Development tools'
+        state: present
+
+    - name: Update all packages to the latest version
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+
+
