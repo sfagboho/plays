@@ -1,0 +1,28 @@
+---
+- name: Repository Configuration
+  hosts: all
+  become: true
+  tasks:
+    - name: Configure BaseOS repository
+      ansible.builtin.yum_repository:
+        name: Fedora $releasever BaseOS
+        description: BASEOS (Mapped to Fedora Everything)
+        baseurl: https://download.fedoraproject.org/pub/fedora/linux/releases/$releasever/Everything/$basearch/os/
+        gpgcheck: true
+        gpgkey: https://getfedora.org/static/fedora.gpg
+        enabled: true
+      notify: yum-clean-metadata
+          
+    - name: Configure AppStream repository
+      ansible.builtin.yum_repository:
+        name: Fedora $releasever AppStream
+        description: AppStream (Mapped to Fedora Everything)
+        baseurl: https://download.fedoraproject.org/pub/fedora/linux/updates/$releasever/Everything/$basearch/
+        gpgcheck: true
+        gpgkey: https://getfedora.org/static/fedora.gpg
+        enabled: true
+      notify: yum-clean-metadata
+
+  handlers:
+    - name: yum-clean-metadata
+      ansible.builtin.command: yum clean metadata
