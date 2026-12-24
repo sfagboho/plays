@@ -10,7 +10,7 @@
         baseurl: https://download.fedoraproject.org/pub/fedora/linux/releases/$releasever/Everything/$basearch/os/
         gpgcheck: true
         gpgkey: https://getfedora.org/static/fedora.gpg
-        enabled: true
+        enabled: false
       notify: yum-clean-metadata
           
     - name: Configure AppStream repository
@@ -20,7 +20,7 @@
         baseurl: https://download.fedoraproject.org/pub/fedora/linux/updates/$releasever/Everything/$basearch/
         gpgcheck: true
         gpgkey: https://getfedora.org/static/fedora.gpg
-        enabled: true
+        enabled: false
       notify: yum-clean-metadata
 
   handlers:
