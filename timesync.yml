@@ -1,0 +1,11 @@
+---
+- name: Time synchronization system roles
+  hosts: all
+  become: true
+  vars:
+    timesync_ntp_servers:
+      - hostname: rhel.server.ntp.org
+        iburst: true
+  roles:
+    - rhel-system-roles.timesync
+

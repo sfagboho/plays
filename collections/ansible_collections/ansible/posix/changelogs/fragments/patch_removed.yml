@@ -1,0 +1,3 @@
+---
+bugfixes:
+    - patch - removed use of deprecated ``_AnsibleActionDone`` API (https://github.com/ansible-collections/ansible.posix/pull/687).

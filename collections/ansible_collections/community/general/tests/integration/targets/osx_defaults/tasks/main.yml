@@ -1,0 +1,477 @@
+---
+####################################################################
+# WARNING: These are designed specifically for Ansible tests       #
+# and should not be used as examples of how to write Ansible roles #
+####################################################################
+
+# Test code for the osx_defaults module.
+# Copyright (c) 2019, Abhijeet Kasurde <akasurde@redhat.com>
+# GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+- name: Check if name is required for present
+  community.general.osx_defaults:
+    domain: NSGlobalDomain
+    key: AppleMeasurementUnits
+    type: string
+    state: present
+  register: missing_value
+  ignore_errors: true
+
+- name: Test if state and value are required together
+  ansible.builtin.assert:
+    that:
+      - "'following are missing: value' in missing_value['msg']"
+
+- name: Change value of AppleMeasurementUnits to centimeter in check_mode
+  community.general.osx_defaults:
+    domain: NSGlobalDomain
+    key: AppleMeasurementUnits
+    type: string
+    value: Centimeter
+    state: present
+  register: measure_task_check_mode
+  check_mode: true
+
+- name: Test if AppleMeasurementUnits value is changed to Centimeters in check_mode
+  ansible.builtin.assert:
+    that:
+      - measure_task_check_mode is changed
+
+- name: Find the current value of AppleMeasurementUnits
+  community.general.osx_defaults:
+    domain: NSGlobalDomain
+    key: AppleMeasurementUnits
+    state: list
+  register: apple_measure_value
+
+- ansible.builtin.debug:
+    msg: "{{ apple_measure_value['value'] }}"
+
+- ansible.builtin.set_fact:
+    new_value: "Centimeters"
+  when: apple_measure_value['value'] == 'Inches' or apple_measure_value['value'] == None
+
+- ansible.builtin.set_fact:
+    new_value: "Inches"
+  when: apple_measure_value['value'] == 'Centimeters'
+
+- name: Change value of AppleMeasurementUnits to {{ new_value }}
+  community.general.osx_defaults:
+    domain: NSGlobalDomain
+    key: AppleMeasurementUnits
+    type: string
+    value: "{{ new_value }}"
+    state: present
+  register: change_value
+
+- name: Test if AppleMeasurementUnits value is changed to {{ new_value }}
+  ansible.builtin.assert:
+    that:
+      - change_value is changed
+
+- name: Again change value of AppleMeasurementUnits to {{ new_value }}
+  community.general.osx_defaults:
+    domain: NSGlobalDomain
+    key: AppleMeasurementUnits
+    type: string
+    value: "{{ new_value }}"
+    state: present
+  register: change_value
+
+- name: Again test if AppleMeasurementUnits value is not changed to {{ new_value }}
+  ansible.builtin.assert:
+    that:
+      - change_value is not changed
+
+- name: Check a fake setting for delete operation
+  community.general.osx_defaults:
+    domain: com.ansible.fake_value
+    key: ExampleKeyToRemove
+    state: list
+  register: list_fake_value
+
+- ansible.builtin.debug:
+    msg: "{{ list_fake_value }}"
+
+- name: Check if fake value is listed
+  ansible.builtin.assert:
+    that:
+      - list_fake_value is not changed
+
+- name: Create a fake setting for delete operation
+  community.general.osx_defaults:
+    domain: com.ansible.fake_value
+    key: ExampleKeyToRemove
+    state: present
+    value: sample
+  register: present_fake_value
+
+- ansible.builtin.debug:
+    msg: "{{ present_fake_value }}"
+
+- name: Check if fake is created
+  ansible.builtin.assert:
+    that:
+      - present_fake_value is changed
+  when: present_fake_value is changed
+
+- name: List a fake setting
+  community.general.osx_defaults:
+    domain: com.ansible.fake_value
+    key: ExampleKeyToRemove
+    state: list
+  register: list_fake
+
+- ansible.builtin.debug:
+    msg: "{{ list_fake }}"
+
+- name: Delete a fake setting
+  community.general.osx_defaults:
+    domain: com.ansible.fake_value
+    key: ExampleKeyToRemove
+    state: absent
+  register: absent_task
+
+- ansible.builtin.debug:
+    msg: "{{ absent_task }}"
+
+- name: Check if fake setting is deleted
+  ansible.builtin.assert:
+    that:
+      - absent_task is changed
+  when: present_fake_value is changed
+
+- name: Try deleting a fake setting again
+  community.general.osx_defaults:
+    domain: com.ansible.fake_value
+    key: ExampleKeyToRemove
+    state: absent
+  register: absent_task
+
+- ansible.builtin.debug:
+    msg: "{{ absent_task }}"
+
+- name: Check if fake setting is not deleted
+  ansible.builtin.assert:
+    that:
+      - absent_task is not changed
+
+- name: Delete operation in check_mode
+  community.general.osx_defaults:
+    domain: com.ansible.fake_value
+    key: ExampleKeyToRemove
+    state: absent
+  register: absent_check_mode_task
+  check_mode: true
+
+- ansible.builtin.debug:
+    msg: "{{ absent_check_mode_task }}"
+
+- name: Check delete operation with check mode
+  ansible.builtin.assert:
+    that:
+      - absent_check_mode_task is not changed
+
+
+- name: Use different data types and check if it works with them
+  community.general.osx_defaults:
+    domain: com.ansible.fake_values
+    key: "{{ item.key }}"
+    type: "{{ item.type }}"
+    value: "{{ item.value }}"
+    state: present
+  with_items: &data_type
+    - { type: 'int', value: 1, key: 'sample_int'}
+    - { type: 'integer', value: 1, key: 'sample_int_2'}
+    - { type: 'integer', value: -1, key: 'negative_int'}
+    - { type: 'bool', value: true, key: 'sample_bool'}
+    - { type: 'boolean', value: true, key: 'sample_bool_2'}
+    - { type: 'date', value: "2019-02-19 10:10:10", key: 'sample_date'}
+    - { type: 'float', value: 1.2, key: 'sample_float'}
+    - { type: 'string', value: 'sample', key: 'sample_string'}
+    - { type: 'array', value: ['1', '2'], key: 'sample_array'}
+  register: test_data_types
+
+- ansible.builtin.assert:
+    that: "item is changed"
+  with_items: "{{ test_data_types.results }}"
+
+- name: Use different data types and delete them
+  community.general.osx_defaults:
+    domain: com.ansible.fake_values
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+    type: "{{ item.type }}"
+    state: absent
+  with_items: *data_type
+  register: test_data_types
+
+- ansible.builtin.assert:
+    that: "item is changed"
+  with_items: "{{ test_data_types.results }}"
+
+
+- name: Ensure test key does not exist
+  community.general.osx_defaults:
+    domain: com.ansible.fake_array_value
+    key: ExampleArrayKey
+    state: absent
+
+- name: add array value for the first time
+  community.general.osx_defaults:
+    domain: com.ansible.fake_array_value
+    key: ExampleArrayKey
+    value:
+      - 'Value with spaces'
+    type: array
+    array_add: true
+  register: test_array_add
+
+- ansible.builtin.assert:
+    that: test_array_add is changed
+
+- name: add for the second time, should be skipped
+  community.general.osx_defaults:
+    domain: com.ansible.fake_array_value
+    key: ExampleArrayKey
+    value:
+      - 'Value with spaces'
+    type: array
+    array_add: true
+  register: test_array_add
+
+- ansible.builtin.assert:
+    that: test_array_add is not changed
+
+- name: Clean up test key
+  community.general.osx_defaults:
+    domain: com.ansible.fake_array_value
+    key: ExampleArrayKey
+    state: absent
+  register: test_array_add
+
+- ansible.builtin.assert:
+    that: test_array_add is changed
+
+
+- name: Ensure dict test key does not exist
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKey
+    state: absent
+
+- name: Write dict value for the first time
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKey
+    type: dict
+    value:
+      General: true
+      OpenWith: true
+  register: test_dict_write
+
+- ansible.builtin.assert:
+    that: test_dict_write is changed
+
+- name: Write same dict value again, should not change
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKey
+    type: dict
+    value:
+      General: true
+      OpenWith: true
+  register: test_dict_write
+
+- ansible.builtin.assert:
+    that: test_dict_write is not changed
+
+- name: Write different dict value, should change
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKey
+    type: dict
+    value:
+      General: true
+      OpenWith: false
+  register: test_dict_write
+
+- ansible.builtin.assert:
+    that: test_dict_write is changed
+
+- name: Add new key via dict_add
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKey
+    type: dict
+    dict_mode: add
+    value:
+      Privileges: true
+  register: test_dict_add
+
+- ansible.builtin.assert:
+    that: test_dict_add is changed
+
+- name: Add same key via dict_add again, should not change
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKey
+    type: dict
+    dict_mode: add
+    value:
+      Privileges: true
+  register: test_dict_add
+
+- ansible.builtin.assert:
+    that: test_dict_add is not changed
+
+- name: Use dict_add on non-existent key, should create it
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: ExampleDictKeyNew
+    type: dict
+    dict_mode: add
+    value:
+      Alpha: true
+  register: test_dict_add_new
+
+- ansible.builtin.assert:
+    that: test_dict_add_new is changed
+
+- name: Clean up dict test keys
+  community.general.osx_defaults:
+    domain: com.ansible.fake_dict_value
+    key: "{{ item }}"
+    state: absent
+  loop:
+    - ExampleDictKey
+    - ExampleDictKeyNew
+
+- name: Exercise structured preferences in an isolated domain
+  vars:
+    structured_domain: com.ansible.test_osx_defaults_structured
+    structured_preferences:
+      - key: Nested
+        type: dict
+        value: {"60": {value: {parameters: [32, 49, 1048576]}}}
+      - key: Array.with.dots
+        type: array
+        value: [{Name: ABC, ID: 252}]
+      - key: Merge
+        type: dict
+        dict_mode: recursive_add
+        value: {inner: {enabled: true, order: [3]}}
+    expected_merge: {inner: {keep: original, enabled: true, order: [3]}, sibling: 1}
+  block:
+    - name: Remove any previous structured test values
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: "{{ item.key }}"
+        state: absent
+      loop: "{{ structured_preferences }}"
+
+    - name: Seed a dictionary with siblings and an integer to change to boolean
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: Merge
+        type: dict
+        value: {inner: {keep: original, enabled: 1, order: [1, 2]}, sibling: 1}
+
+    - name: Write each structured preference
+      community.general.osx_defaults: &write_structured_preference
+        domain: "{{ structured_domain }}"
+        key: "{{ item.key }}"
+        type: "{{ item.type }}"
+        dict_mode: "{{ item.dict_mode | default(omit) }}"
+        value: "{{ item.value }}"
+      loop: "{{ structured_preferences }}"
+      register: first_structured_write
+
+    - name: Repeat each structured write
+      community.general.osx_defaults: *write_structured_preference
+      loop: "{{ structured_preferences }}"
+      register: second_structured_write
+
+    - name: Read the array using its literal key
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: Array.with.dots
+        state: list
+      register: listed_structured_array
+
+    - name: Export the stored preferences for independent verification
+      ansible.builtin.command:
+        argv: [defaults, export, "{{ structured_domain }}", '-']
+      changed_when: false
+      register: exported_preferences
+
+    - name: Decode the stored preferences with macOS plutil
+      ansible.builtin.command:
+        argv: [plutil, -convert, json, -o, '-', '--', '-']
+        stdin: "{{ exported_preferences.stdout }}"
+      changed_when: false
+      register: decoded_preferences
+
+    - name: Verify idempotency, stored types, and preservation of unspecified siblings
+      vars:
+        stored: "{{ decoded_preferences.stdout | ansible.builtin.from_json }}"
+      ansible.builtin.assert:
+        that:
+          - first_structured_write.results | rejectattr('changed') | list | length == 0
+          - second_structured_write is not changed
+          - stored.Nested == structured_preferences[0].value
+          - stored['Array.with.dots'] == structured_preferences[1].value
+          - listed_structured_array.value == structured_preferences[1].value
+          - stored.Merge == expected_merge
+          - stored.Merge.inner.enabled is sameas true
+          - stored.Merge.sibling is integer
+
+    - name: Append a scalar twice to the array containing a dictionary
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: Array.with.dots
+        type: array
+        array_add: true
+        value: [7]
+      loop: [1, 2]
+      register: mixed_array_append
+
+    - name: Verify the scalar was appended just once with the requested type
+      ansible.builtin.assert:
+        that:
+          - mixed_array_append.results[0] is changed
+          - mixed_array_append.results[1] is not changed
+
+    - name: Seed a flat array of plist integers
+      ansible.builtin.command:
+        argv: [defaults, write, "{{ structured_domain }}", Flat, '<array><integer>1</integer><integer>2</integer></array>']
+      changed_when: true
+
+    - name: Compare the flat array as strings without requiring the same order
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: Flat
+        type: array
+        value: ['2', '1']
+      register: flat_array_write
+
+    - name: Read the flat array
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: Flat
+        state: list
+      register: listed_flat_array
+
+    - name: Verify the existing flat-array contract
+      ansible.builtin.assert:
+        that:
+          - flat_array_write is not changed
+          - listed_flat_array.value == ['1', '2']
+  always:
+    - name: Clean up structured preference tests
+      community.general.osx_defaults:
+        domain: "{{ structured_domain }}"
+        key: "{{ item }}"
+        state: absent
+      loop: "{{ (structured_preferences | map(attribute='key') | list) + ['Flat'] }}"
