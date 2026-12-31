@@ -1,0 +1,43 @@
+---
+- name: LVM Automation
+  hosts: all
+  become: true
+  tasks:
+
+    - name: Print the message if VG research does not exist
+      ansible.builtin.debug:
+        msg: "research vg does not exist"
+      when: ansible_facts['lvm']['vgs']['research'] is not defined
+
+    - name: Create the logical volume
+      block: 
+        - name: Create the logical volume of 1500MiB
+          community.general.lvol:
+            vg: research
+            lv: data
+            size: 1500
+
+      rescue:
+        - name: Print message Could not create logical volume of that size
+          ansible.builtin.debug:
+            msg: "Could not create logical volume of that size"
+
+        - name: Create the logical volume of 800MiB
+          community.general.lvol:
+            vg: research
+            lv: data
+            size: 800
+
+    - name: Create the ext4 filesystem
+      community.general.filesystem:
+        fstype: ext4
+        dev: /dev/research/data
+
+    - name: Mount the filesystem to /data
+      ansible.posix.mount:
+        path: /data
+        src: /dev/research/data
+        fstype: ext4
+        state: mounted
+      when: inventory_hostname in groups['proxy']
+
