@@ -1,23 +1,22 @@
 ---
-name: Modify /etc/issue by group
-hosts: all
-become: true
-tasks:
-  - name: Update issue file for proxy
-    ansible.builtin.copy:
-      content: "Proxy\n"
-      dest: /etc/issue
-    when: "'proxy' in group_names"
+- name: Modify /etc/issue by group
+  hosts: all
+  become: true
+  tasks:
+    - name: Update issue file for proxy
+      ansible.builtin.copy:
+        content: "Proxy\n"
+        dest: /etc/issue
+      when: "'proxy' in group_names"
+    
+    - name: Update issue file for database
+      ansible.builtin.copy:
+        content: "Database\n"
+        dest: /etc/issue
+      when: "'database' in group_names"
 
-  - name: Update issue file for database
-    ansible.builtin.copy:
-      content: "Database\n"
-      dest: /etc/issue
-    when: "'database' in group_names"
-
-  - name: Update issue file for webservers
-    ansible.builtin.copy:
-    ansible.builtin.copy:
-      content: "Webservers\n"
-      dest: /etc/issue
-    when: "'webservers' in group_names"
+    - name: Update issue file for webservers
+      ansible.builtin.copy:
+        content: "Webservers\n"
+        dest: /etc/issue
+      when: "'webservers' in group_names"
