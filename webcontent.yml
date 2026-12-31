@@ -1,0 +1,30 @@
+---
+- name: Web Content Directory Setup
+  hosts: webservers
+  become: true
+  tasks:
+
+    - name: Create webdev group
+      ansible.builtin.group:
+        name: webdev
+        state: present
+
+    - name: Create the directory
+      ansible.builtin.file:
+        path: /webdev
+        state: directory
+        mode: '2775'
+        group: webdev
+
+    - name: Create the symlink
+      ansible.builtin.file:
+        src: /webdev
+        dest: /var/www/html/webdev
+        state: link
+
+    - name: Create index.html file with content
+      ansible.builtin.copy:
+        content: 'Development'
+        dest: /webdev/index.html
+        setype: 'httpd_sys_content_t'
+

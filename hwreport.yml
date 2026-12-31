@@ -1,0 +1,42 @@
+---
+- name: Hardware Report
+  hosts: all
+  become: true
+  tasks:
+    - name: Download hwreport.empty
+      ansible.builtin.get_url:
+        url: http://rhgls.labx.example.com/materials/hwreport.empty
+        dest: /root/hwreport.txt
+      ignore_errors: true
+
+    - name: Edit /root/hwreport.txt with the hostname
+      ansible.builtin.lineinfile:
+        path: /root/hwreport.txt
+        regexp: '^HOSTNAME='
+        line: HOSTNAME={{ ansible_hostname }}
+
+    - name: Edit /root/hwreport.txt with the memory
+      ansible.builtin.lineinfile:
+        path: /root/hwreport.txt
+        regexp: '^MEMORY='
+        line: MEMORY={{ ansible_memtotal_mb }}
+
+    - name: Edit /root/hwreport.txt with the bios version
+      ansible.builtin.lineinfile:
+        path: /root/hwreport.txt
+        regexp: '^B_VERSION='
+        line: B_VERSION={{ ansible_bios_version }}
+
+    - name: Edit /root/hwreport.txt with sda size
+      ansible.builtin.lineinfile:
+        path: /root/hwreport.txt
+        regexp: '^SDA_SIZE='
+        line: SDA_SIZE={{ ansible_devices['sda']['size'] }}
+
+    - name: Edit /root/hwreport.txt with sdb size
+      ansible.builtin.lineinfile:
+        path: /root/hwreport.txt
+        regexp: '^SDB_SIZE='
+        line: SDB_SIZE={{ ansible_devices['sdb']['size'] | default('NONE') }}
+
+
